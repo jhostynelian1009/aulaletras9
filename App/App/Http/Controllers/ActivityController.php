@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ActivityStatus;
-use App\Enums\ActivityType;
+use App\Http\Requests\StoreActivityRequest;
+use App\Http\Requests\UpdateActivityRequest;
 use App\Models\Activity;
 use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 class ActivityController extends Controller
 {
@@ -25,25 +23,13 @@ class ActivityController extends Controller
         return view('activities.index', compact('unit', 'activities'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreActivityRequest $request): RedirectResponse
     {
         $unit = Unit::findOrFail($request->input('unit_id'));
 
         Gate::authorize('create', [Activity::class, $unit->teachingAssignment->teacher_id]);
 
-        $validated = $request->validate([
-            'unit_id' => ['required', 'exists:units,id'],
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'type' => ['required', Rule::enum(ActivityType::class)],
-            'max_score' => ['required', 'numeric', 'gt:0'],
-            'opens_at' => ['nullable', 'date'],
-            'due_at' => ['nullable', 'date', 'after_or_equal:opens_at'],
-            'attempts_allowed' => ['required', 'integer', 'min:1'],
-            'allow_late_submissions' => ['boolean'],
-            'status' => ['required', Rule::enum(ActivityStatus::class)],
-        ]);
-
+        $validated = $request->validated();
         $validated['allow_late_submissions'] = $request->boolean('allow_late_submissions');
 
         Activity::create($validated);
@@ -60,22 +46,11 @@ class ActivityController extends Controller
         return view('activities.show', compact('activity'));
     }
 
-    public function update(Request $request, Activity $activity): RedirectResponse
+    public function update(UpdateActivityRequest $request, Activity $activity): RedirectResponse
     {
         Gate::authorize('update', $activity);
 
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'type' => ['required', Rule::enum(ActivityType::class)],
-            'max_score' => ['required', 'numeric', 'gt:0'],
-            'opens_at' => ['nullable', 'date'],
-            'due_at' => ['nullable', 'date', 'after_or_equal:opens_at'],
-            'attempts_allowed' => ['required', 'integer', 'min:1'],
-            'allow_late_submissions' => ['boolean'],
-            'status' => ['required', Rule::enum(ActivityStatus::class)],
-        ]);
-
+        $validated = $request->validated();
         $validated['allow_late_submissions'] = $request->boolean('allow_late_submissions');
 
         $activity->update($validated);

@@ -3,37 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Enums\QuestionType;
+use App\Http\Requests\StoreQuestionRequest;
 use App\Models\Activity;
 use App\Models\Question;
 use App\Models\QuestionOption;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class QuestionController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(StoreQuestionRequest $request): RedirectResponse
     {
         $activity = Activity::findOrFail($request->input('activity_id'));
 
         Gate::authorize('update', $activity);
 
-        $type = $request->input('type');
-
-        $validated = $request->validate([
-            'activity_id' => ['required', 'exists:activities,id'],
-            'prompt' => ['required', 'string'],
-            'type' => ['required', Rule::enum(QuestionType::class)],
-            'points' => ['required', 'numeric', 'gt:0'],
-            'position' => ['required', 'integer', 'min:1'],
-            'correct_text' => [$type === QuestionType::FILL_BLANK->value ? 'required' : 'nullable', 'string'],
-            'options' => [$type !== QuestionType::FILL_BLANK->value ? 'required' : 'nullable', 'array'],
-            'options.*.text' => ['required_with:options', 'string'],
-            'options.*.is_correct' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validated();
+        $type = $validated['type'];
 
         $this->validateQuestionStructure($type, $request->input('options', []));
 

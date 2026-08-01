@@ -2,15 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ActivityStatus;
 use App\Enums\QuizAttemptStatus;
-use App\Enums\UserRole;
+use App\Http\Requests\SubmitQuizRequest;
 use App\Models\Activity;
-use App\Models\Enrollment;
 use App\Models\QuizAttempt;
+use App\Policies\QuizAttemptPolicy;
 use App\Services\QuizGradingService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -20,25 +18,10 @@ class QuizAttemptController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role !== UserRole::STUDENT) {
-            abort(403, 'Solo estudiantes pueden realizar intentos de cuestionarios.');
+        if (! (new QuizAttemptPolicy)->start($user, $activity)) {
+            abort(403, 'No está autorizado para iniciar este cuestionario.');
         }
 
-        if ($activity->status !== ActivityStatus::PUBLISHED) {
-            abort(403, 'El cuestionario no se encuentra disponible.');
-        }
-
-        // Verify active enrollment
-        $isEnrolled = Enrollment::where('student_id', $user->id)
-            ->where('parallel_id', $activity->unit->teachingAssignment->parallel_id)
-            ->where('status', 'active')
-            ->exists();
-
-        if (! $isEnrolled) {
-            abort(403, 'No está matriculado activamente en este paralelo.');
-        }
-
-        // Verify time window
         $now = now();
         if ($activity->opens_at && $now->lt($activity->opens_at)) {
             return back()->withErrors(['error' => 'El cuestionario aún no ha abierto.']);
@@ -55,7 +38,6 @@ class QuizAttemptController extends Controller
             return back()->withErrors(['error' => 'Ha alcanzado el límite máximo de intentos permitidos para esta evaluación.']);
         }
 
-        // Load questions WITHOUT exposing correct answers to student
         $activity->load(['questions' => function ($q) {
             $q->orderBy('position')->select(['id', 'activity_id', 'prompt', 'type', 'points', 'position']);
         }, 'questions.options' => function ($q) {
@@ -65,16 +47,12 @@ class QuizAttemptController extends Controller
         return view('quizzes.attempt', compact('activity', 'attemptsCount'));
     }
 
-    public function submit(Request $request, Activity $activity, QuizGradingService $gradingService): RedirectResponse
+    public function submit(SubmitQuizRequest $request, Activity $activity, QuizGradingService $gradingService): RedirectResponse
     {
         $user = Auth::user();
 
-        if ($user->role !== UserRole::STUDENT) {
-            abort(403, 'Solo estudiantes pueden enviar respuestas.');
-        }
-
-        if ($activity->status !== ActivityStatus::PUBLISHED) {
-            abort(403, 'El cuestionario no está publicado.');
+        if (! (new QuizAttemptPolicy)->start($user, $activity)) {
+            abort(403, 'No está autorizado para enviar respuestas.');
         }
 
         $now = now();

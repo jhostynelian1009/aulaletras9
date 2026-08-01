@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Enums\ActivityType;
 use App\Models\Activity;
 use App\Models\AssignmentSubmission;
+use App\Models\Content;
+use App\Models\ContentProgress;
 use App\Models\QuizAttempt;
 use App\Models\TeachingAssignment;
 
@@ -91,5 +93,35 @@ class AcademicProgressService
         }
 
         return $results;
+    }
+
+    public function calculateParallelProgress(int $parallelId, int $studentId): array
+    {
+        $assignments = TeachingAssignment::where('parallel_id', $parallelId)->pluck('id');
+
+        $totalContents = Content::whereHas('unit', function ($q) use ($assignments) {
+            $q->whereIn('teaching_assignment_id', $assignments);
+        })->count();
+
+        if ($totalContents === 0) {
+            return [
+                'total' => 0,
+                'completed' => 0,
+                'progress_percentage' => 0,
+            ];
+        }
+
+        $completedContents = ContentProgress::where('student_id', $studentId)
+            ->whereHas('content.unit', function ($q) use ($assignments) {
+                $q->whereIn('teaching_assignment_id', $assignments);
+            })->count();
+
+        $percentage = round(($completedContents / $totalContents) * 100, 2);
+
+        return [
+            'total' => $totalContents,
+            'completed' => $completedContents,
+            'progress_percentage' => $percentage,
+        ];
     }
 }

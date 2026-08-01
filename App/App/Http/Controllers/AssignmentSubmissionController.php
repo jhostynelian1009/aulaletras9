@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Enums\ActivityType;
 use App\Enums\SubmissionStatus;
-use App\Enums\UserRole;
+use App\Http\Requests\GradeAssignmentRequest;
+use App\Http\Requests\StoreAssignmentSubmissionRequest;
 use App\Models\Activity;
 use App\Models\AssignmentSubmission;
-use App\Models\Enrollment;
+use App\Policies\AssignmentSubmissionPolicy;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -21,8 +21,8 @@ class AssignmentSubmissionController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role !== UserRole::STUDENT) {
-            abort(403, 'Solo estudiantes pueden acceder a la entrega de tareas.');
+        if (! (new AssignmentSubmissionPolicy)->submit($user, $activity)) {
+            abort(403, 'Solo estudiantes autorizados pueden acceder a la entrega de tareas.');
         }
 
         $submission = AssignmentSubmission::where('activity_id', $activity->id)
@@ -32,36 +32,22 @@ class AssignmentSubmissionController extends Controller
         return view('assignments.show', compact('activity', 'submission'));
     }
 
-    public function store(Request $request, Activity $activity): RedirectResponse
+    public function store(StoreAssignmentSubmissionRequest $request, Activity $activity): RedirectResponse
     {
         $user = Auth::user();
 
-        if ($user->role !== UserRole::STUDENT) {
-            abort(403, 'Solo estudiantes pueden enviar tareas.');
+        if (! (new AssignmentSubmissionPolicy)->submit($user, $activity)) {
+            abort(403, 'Solo estudiantes matriculados pueden enviar tareas.');
         }
 
         if ($activity->type !== ActivityType::ASSIGNMENT) {
             abort(400, 'Esta actividad no es una tarea de entrega.');
         }
 
-        $isEnrolled = Enrollment::where('student_id', $user->id)
-            ->where('parallel_id', $activity->unit->teachingAssignment->parallel_id)
-            ->where('status', 'active')
-            ->exists();
-
-        if (! $isEnrolled) {
-            abort(403, 'No está matriculado en este paralelo.');
-        }
-
         $now = now();
         if ($activity->due_at && $now->gt($activity->due_at) && ! $activity->allow_late_submissions) {
             return back()->withErrors(['error' => 'El plazo de entrega para esta tarea ha finalizado.']);
         }
-
-        $request->validate([
-            'text_answer' => ['nullable', 'string'],
-            'file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
-        ]);
 
         if (! $request->filled('text_answer') && ! $request->hasFile('file')) {
             return back()->withErrors(['text_answer' => 'Debe ingresar una respuesta escrita o adjuntar un archivo PDF.']);
@@ -111,17 +97,7 @@ class AssignmentSubmissionController extends Controller
     {
         $user = Auth::user();
 
-        $canDownload = false;
-
-        if ($user->role === UserRole::ADMIN || $user->role === UserRole::RECTOR) {
-            $canDownload = true;
-        } elseif ($user->role === UserRole::TEACHER) {
-            $canDownload = $submission->activity->unit->teachingAssignment->teacher_id === $user->id;
-        } elseif ($user->role === UserRole::STUDENT) {
-            $canDownload = $submission->student_id === $user->id;
-        }
-
-        if (! $canDownload) {
+        if (! (new AssignmentSubmissionPolicy)->view($user, $submission)) {
             abort(403, 'No tiene autorización para descargar este archivo.');
         }
 
@@ -132,18 +108,15 @@ class AssignmentSubmissionController extends Controller
         return Storage::disk('local')->download($submission->file_path, "entrega_{$submission->student_id}.pdf");
     }
 
-    public function grade(Request $request, AssignmentSubmission $submission): RedirectResponse
+    public function grade(GradeAssignmentRequest $request, AssignmentSubmission $submission): RedirectResponse
     {
         $user = Auth::user();
 
-        if ($user->role !== UserRole::TEACHER || $submission->activity->unit->teachingAssignment->teacher_id !== $user->id) {
+        if (! (new AssignmentSubmissionPolicy)->grade($user, $submission)) {
             abort(403, 'Solo el docente asignado a esta materia puede calificar las entregas.');
         }
 
-        $validated = $request->validate([
-            'score' => ['required', 'numeric', 'min:0', 'max:'.$submission->activity->max_score],
-            'feedback' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($submission, $validated, $user) {
             $submission->update([

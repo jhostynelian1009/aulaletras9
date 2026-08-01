@@ -11,6 +11,19 @@ use Illuminate\Support\Str;
 
 class QuizGradingService
 {
+    public function normalizeText(?string $text): string
+    {
+        if ($text === null) {
+            return '';
+        }
+
+        // Safe multibyte lowercasing, trim, collapse consecutive spaces, keep accents
+        $clean = Str::lower(trim($text));
+        $clean = preg_replace('/\s+/u', ' ', $clean);
+
+        return $clean;
+    }
+
     public function gradeAnswer(Question $question, ?int $optionId, ?array $selectedOptionIds, ?string $answerText): array
     {
         $type = $question->type->value ?? (string) $question->type;
@@ -48,8 +61,8 @@ class QuizGradingService
             $finalOptionId = $selectedIds->first();
         } elseif ($type === QuestionType::FILL_BLANK->value) {
             if ($answerText !== null && $question->correct_text !== null) {
-                $givenClean = Str::lower(trim($answerText));
-                $expectedClean = Str::lower(trim($question->correct_text));
+                $givenClean = $this->normalizeText($answerText);
+                $expectedClean = $this->normalizeText($question->correct_text);
 
                 if ($givenClean === $expectedClean && $givenClean !== '') {
                     $isCorrect = true;
