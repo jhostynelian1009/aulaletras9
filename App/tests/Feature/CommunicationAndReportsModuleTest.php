@@ -216,39 +216,67 @@ class CommunicationAndReportsModuleTest extends TestCase
             ->get(route('announcements.index'))
             ->assertOk()
             ->assertDontSee('Anuncio Paralelo A');
+
+        // Expired announcement not visible to student
+        Announcement::create([
+            'author_id' => $this->admin->id,
+            'title' => 'Anuncio Vencido',
+            'body' => 'Contenido vencido',
+            'published_at' => now()->subDays(10),
+            'expires_at' => now()->subDays(1),
+        ]);
+
+        $this->actingAs($this->student1)
+            ->get(route('announcements.index'))
+            ->assertOk()
+            ->assertDontSee('Anuncio Vencido');
     }
 
     public function test_forums_isolation_parent_id_check_and_lock_toggle(): void
     {
-        $forum = Forum::create([
+        $forum1 = Forum::create([
             'unit_id' => $this->unit1->id,
-            'title' => 'Debate Literario',
+            'title' => 'Debate Literario 1',
             'created_by' => $this->teacher1->id,
             'locked' => false,
         ]);
 
-        // Student 1 posts
+        $forum2 = Forum::create([
+            'unit_id' => $this->unit1->id,
+            'title' => 'Debate Literario 2',
+            'created_by' => $this->teacher1->id,
+            'locked' => false,
+        ]);
+
+        // Student 1 posts in Forum 1
         $this->actingAs($this->student1)
-            ->post(route('forums.posts.store', $forum), ['body' => 'Mi opinión inicial'])
+            ->post(route('forums.posts.store', $forum1), ['body' => 'Mi opinión inicial'])
             ->assertRedirect();
 
-        $post = ForumPost::where('forum_id', $forum->id)->first();
+        $postInForum1 = ForumPost::where('forum_id', $forum1->id)->first();
 
-        // Student 2 (Parallel B) cannot view or post
+        // Cross-forum parent_id rejection test
+        $this->actingAs($this->student1)
+            ->post(route('forums.posts.store', $forum2), [
+                'body' => 'Respuesta cruzada inválida',
+                'parent_id' => $postInForum1->id,
+            ])->assertSessionHasErrors('parent_id');
+
+        // Student 2 (Parallel B) cannot view or post in Forum 1
         $this->actingAs($this->student2)
-            ->get(route('forums.show', $forum))
+            ->get(route('forums.show', $forum1))
             ->assertStatus(403);
 
         // Teacher locks forum
         $this->actingAs($this->teacher1)
-            ->post(route('forums.toggle-lock', $forum))
+            ->post(route('forums.toggle-lock', $forum1))
             ->assertRedirect();
 
-        $this->assertTrue((bool) $forum->fresh()->locked);
+        $this->assertTrue((bool) $forum1->fresh()->locked);
 
         // Student 1 cannot post when locked
         $this->actingAs($this->student1)
-            ->post(route('forums.posts.store', $forum), ['body' => 'Intento enviar bloqueado'])
+            ->post(route('forums.posts.store', $forum1), ['body' => 'Intento enviar bloqueado'])
             ->assertStatus(403);
     }
 
@@ -263,6 +291,14 @@ class CommunicationAndReportsModuleTest extends TestCase
             ])->assertRedirect();
 
         $message = Message::first();
+
+        // Student 1 cannot message unassigned Teacher 2
+        $this->actingAs($this->student1)
+            ->post(route('messages.store'), [
+                'recipient_id' => $this->teacher2->id,
+                'subject' => 'Consulta no permitida',
+                'body' => 'Intento hablar con docente no asignado.',
+            ])->assertStatus(403);
 
         // Teacher 1 opens message and read_at updates
         $this->actingAs($this->teacher1)
@@ -299,15 +335,24 @@ class CommunicationAndReportsModuleTest extends TestCase
         $backup = $service->runBackup($this->admin->id);
 
         $this->assertDatabaseHas('backups', ['id' => $backup->id]);
+        $this->assertGreaterThan(0, $backup->fresh()->size);
 
         // Non-admin blocked from backups
         $this->actingAs($this->teacher1)
             ->get(route('backups.index'))
             ->assertStatus(403);
 
-        // Admin accesses backups
+        $this->actingAs($this->teacher1)
+            ->get(route('backups.download', $backup))
+            ->assertStatus(403);
+
+        // Admin accesses backups and downloads
         $this->actingAs($this->admin)
             ->get(route('backups.index'))
+            ->assertOk();
+
+        $this->actingAs($this->admin)
+            ->get(route('backups.download', $backup))
             ->assertOk();
 
         // Check console daily scheduler registration
