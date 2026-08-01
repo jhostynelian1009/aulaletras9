@@ -44,7 +44,7 @@ class DatabaseSeeder extends Seeder
         if (! in_array(app()->environment(), ['local', 'testing'])) {
             $this->command?->warn('El seeder demostrativo únicamente puede ejecutarse en entornos local y testing.');
 
-            return ;
+            return;
         }
 
         $demoPasswordRaw = config('demo.password');

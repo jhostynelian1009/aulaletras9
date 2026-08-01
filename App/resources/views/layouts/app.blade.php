@@ -29,6 +29,30 @@
                         </a>
                     </li>
 
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('announcements.*') ? 'active fw-bold' : '' }}" href="{{ route('announcements.index') }}">
+                            <i class="bi bi-megaphone me-1"></i> Anuncios
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('messages.*') ? 'active fw-bold' : '' }}" href="{{ route('messages.index') }}">
+                            <i class="bi bi-envelope me-1"></i> Mensajería
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('reports.*') ? 'active fw-bold' : '' }}" href="{{ route('reports.index') }}">
+                            <i class="bi bi-graph-up me-1"></i> Reportes
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('grades.*') ? 'active fw-bold' : '' }}" href="{{ route('grades.index') }}">
+                            <i class="bi bi-journal-check me-1"></i> Notas
+                        </a>
+                    </li>
+
                     @if (Auth::user()->role === \App\Enums\UserRole::ADMIN)
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle {{ request()->routeIs('users.*') ? 'active fw-bold' : '' }}" href="#" id="usersDropdown" role="button" data-bs-toggle="dropdown">
@@ -42,7 +66,7 @@
 
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle {{ request()->routeIs('academic-years.*', 'subjects.*', 'courses.*', 'parallels.*') ? 'active fw-bold' : '' }}" href="#" id="academicDropdown" role="button" data-bs-toggle="dropdown">
-                                <i class="bi bi-bank me-1"></i> Estructura Académica
+                                <i class="bi bi-bank me-1"></i> Estructura
                             </a>
                             <ul class="dropdown-menu">
                                 <li><a class="dropdown-item" href="{{ route('academic-years.index') }}"><i class="bi bi-calendar-event me-2"></i> Años Lectivos</a></li>
@@ -54,12 +78,18 @@
 
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle {{ request()->routeIs('teaching-assignments.*', 'enrollments.*') ? 'active fw-bold' : '' }}" href="#" id="assignmentsDropdown" role="button" data-bs-toggle="dropdown">
-                                <i class="bi bi-person-workspace me-1"></i> Asignaciones y Matrículas
+                                <i class="bi bi-person-workspace me-1"></i> Asignaciones
                             </a>
                             <ul class="dropdown-menu">
                                 <li><a class="dropdown-item" href="{{ route('teaching-assignments.index') }}"><i class="bi bi-person-badge me-2"></i> Asignaciones Docentes</a></li>
                                 <li><a class="dropdown-item" href="{{ route('enrollments.index') }}"><i class="bi bi-card-checklist me-2"></i> Matrículas de Estudiantes</a></li>
                             </ul>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('backups.*') ? 'active fw-bold' : '' }}" href="{{ route('backups.index') }}">
+                                <i class="bi bi-database me-1"></i> Respaldos
+                            </a>
                         </li>
                     @endif
                 </ul>

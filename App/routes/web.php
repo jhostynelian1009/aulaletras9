@@ -2,18 +2,23 @@
 
 use App\Http\Controllers\AcademicYearController;
 use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AssignmentSubmissionController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ContentProgressController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
+use App\Http\Controllers\ForumController;
 use App\Http\Controllers\GradeController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ParallelController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuizAttemptController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\TeachingAssignmentController;
 use App\Http\Controllers\UnitController;
@@ -61,6 +66,11 @@ Route::middleware(['auth', 'active'])->group(function () {
 
         Route::resource('enrollments', EnrollmentController::class)->only(['index', 'store']);
         Route::patch('enrollments/{enrollment}/status', [EnrollmentController::class, 'updateStatus'])->name('enrollments.update-status');
+
+        // B-026: Backups
+        Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
+        Route::post('backups', [BackupController::class, 'store'])->name('backups.store');
+        Route::get('backups/{backup}/download', [BackupController::class, 'download'])->name('backups.download');
     });
 
     // B-013: Units & Contents
@@ -102,4 +112,27 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // B-020: Grades & Consolidated Progress
     Route::get('grades', [GradeController::class, 'index'])->name('grades.index');
+
+    // B-021: Announcements
+    Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+    Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+    Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+
+    // B-022: Forums
+    Route::get('units/{unit}/forums', [ForumController::class, 'index'])->name('forums.index');
+    Route::post('forums', [ForumController::class, 'store'])->name('forums.store');
+    Route::get('forums/{forum}', [ForumController::class, 'show'])->name('forums.show');
+    Route::post('forums/{forum}/toggle-lock', [ForumController::class, 'toggleLock'])->name('forums.toggle-lock');
+    Route::post('forums/{forum}/posts', [ForumController::class, 'storePost'])->name('forums.posts.store');
+
+    // B-023: Messaging
+    Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('messages/sent', [MessageController::class, 'sent'])->name('messages.sent');
+    Route::get('messages/{message}', [MessageController::class, 'show'])->name('messages.show');
+    Route::post('messages', [MessageController::class, 'store'])->name('messages.store');
+
+    // B-024 & B-025: Reports & Export
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
+    Route::get('reports/export/xlsx', [ReportController::class, 'exportXlsx'])->name('reports.export.xlsx');
 });
