@@ -1,12 +1,42 @@
-@import 'tailwindcss';
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source "../**/*.blade.php";
-@source "../**/*.js";
-@source "../**/*.vue";
-
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+/* AulaLetras 9 Custom Theme Styles */
+:root {
+    --al-primary: #1e3a8a;
+    --al-primary-hover: #1e40af;
+    --al-secondary: #0f766e;
+    --al-bg: #f8fafc;
+    --al-card-bg: #ffffff;
 }
+
+body {
+    background-color: var(--al-bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #334155;
+}
+
+.navbar-brand-al {
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #ffffff !important;
+}
+
+.al-card {
+    border: none;
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    background-color: var(--al-card-bg);
+}
+
+.al-card-header {
+    background-color: transparent;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 1.25rem 1.5rem;
+    font-weight: 600;
+}
+
+.badge-role-admin { background-color: #dc2626; color: #fff; }
+.badge-role-teacher { background-color: #2563eb; color: #fff; }
+.badge-role-student { background-color: #059669; color: #fff; }
+.badge-role-rector { background-color: #7c3aed; color: #fff; }
