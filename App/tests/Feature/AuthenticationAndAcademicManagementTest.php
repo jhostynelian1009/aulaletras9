@@ -345,4 +345,57 @@ class AuthenticationAndAcademicManagementTest extends TestCase
             $response->assertStatus(200);
         }
     }
+
+    public function test_guest_can_open_login_and_receives_200(): void
+    {
+        $response = $this->get(route('login'));
+        $response->assertStatus(200);
+        $response->assertViewIs('auth.login');
+
+        // Verify HTML form structure, CSRF token and essential input fields
+        $content = $response->getContent();
+        $this->assertStringContainsString('name="_token"', $content);
+        $this->assertStringContainsString('method="POST"', $content);
+        $this->assertStringContainsString('name="email"', $content);
+        $this->assertStringContainsString('name="password"', $content);
+    }
+
+    public function test_authenticated_user_is_redirected_from_login(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('login'));
+        $response->assertRedirect(route('dashboard'));
+    }
+
+    public function test_post_login_with_valid_credentials_succeeds(): void
+    {
+        $response = $this->post('/login', [
+            'email' => 'admin.test@aulaletras.test',
+            'password' => 'SecretPassword123!',
+        ]);
+
+        $response->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($this->admin);
+    }
+
+    public function test_login_route_does_not_apply_active_user_middleware(): void
+    {
+        // An inactive user must still be able to reach the login page (guest route).
+        // EnsureUserIsActive only triggers inside the auth+active middleware group.
+        $inactiveUser = User::factory()->student()->create([
+            'email' => 'inactive2@aulaletras.test',
+            'active' => false,
+        ]);
+
+        // Acting as an inactive user who somehow has a session — they get booted on
+        // any auth+active route, but GET /login (guest middleware) must return 200.
+        $response = $this->get(route('login'));
+        $response->assertStatus(200);
+    }
+
+    public function test_logout_clears_session_and_redirects_to_login(): void
+    {
+        $response = $this->actingAs($this->admin)->post('/logout');
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
 }

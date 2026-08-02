@@ -1,9 +1,12 @@
-@props(['icon' => 'bi-inbox', 'title' => 'No hay registros', 'message' => 'No se encontraron datos disponibles en este momento.'])
-
-<div class="text-center py-5 px-3">
-    <div class="display-4 text-muted mb-3">
-        <i class="bi {{ $icon }}"></i>
+<div class="al-empty">
+    <div class="al-empty-icon">
+        <i class="bi bi-{{ $icon ?? 'inbox' }}"></i>
     </div>
-    <h5 class="fw-semibold text-secondary">{{ $title }}</h5>
-    <p class="text-muted small mb-0">{{ $message }}</p>
+    <div class="al-empty-title">{{ $title ?? 'Sin datos' }}</div>
+    <p class="al-empty-msg">{{ $message ?? 'No hay elementos para mostrar.' }}</p>
+    @if(isset($action) && isset($actionLabel))
+    <a href="{{ $action }}" class="btn btn-sm btn-primary mt-2">
+        <i class="bi bi-plus-lg me-1"></i>{{ $actionLabel }}
+    </a>
+    @endif
 </div>

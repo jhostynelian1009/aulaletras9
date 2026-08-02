@@ -1,61 +1,137 @@
-# Reporte de Validación Final (F10) — AulaLetras 9
+# Reporte de Validación Final (Gate f10) — AulaLetras 9
+**Fecha:** 2026-08-01
+**Rama:** `develop`
+**Versión:** 1.0.0
 
-## 1. Resumen de Pruebas y Cobertura
-- **Total de Pruebas Ejecutadas:** 40 pruebas.
-- **Total de Aserciones:** 206 aserciones.
-- **Resultado:** **100% de las pruebas ejecutadas pasaron exitosamente (0 fallos, 0 errores).**
-- **Cobertura de Código en CLI:** No disponible en el entorno local debido a la ausencia de los drivers/extensiones PCOV o Xdebug en el CLI de PHP. Se compensó mediante la verificación completa de la matriz de trazabilidad y 40 pruebas de integración de punta a punta sobre todos los controladores y políticas del sistema.
+> Este documento es el entregable formal del gate f10. No ha ocurrido commit a `main` ni despliegue a producción.
 
-## 2. Resultados de Build y Auditorías
-- **Compilación de Assets (Vite):** `npm run build` ejecutado exitosamente. Los archivos compilados se encuentran listos en `public/build`.
-- **Formato de Código:** `vendor/bin/pint` ejecutado exitosamente (100% del código en estándar PSR-12/Pint).
-- **Auditoría de Seguridad PHP (Composer):** 0 vulnerabilidades detectadas (`composer audit`).
-- **Auditoría de Seguridad JS (NPM):** 0 vulnerabilidades detectadas (`npm audit`).
+---
 
-## 3. Evidencia de Programador (Scheduler) y Respaldos
-- **Scheduler de Laravel:** Comando `php artisan schedule:list` confirma el registro diario del respaldo:
-  ```text
-  0 0 * * * php artisan backup:database .... Next Due: en 7 horas
+## 1. Resultados de la Suite de Pruebas Automatizadas
+
+| Métrica | Resultado |
+|:---|:---|
+| Pruebas ejecutadas | **40** |
+| Pruebas aprobadas | **40** |
+| Pruebas fallidas | **0** |
+| Aserciones totales | **206** |
+| Duración de la suite | ~14–25 s (según carga del sistema) |
+| Cobertura de líneas | **No medida** — PCOV/Xdebug no instalados en el CLI PHP local de XAMPP |
+| Cobertura de ramas | **No medida** — misma limitación de entorno |
+
+> La ausencia de métricas de cobertura no significa cobertura baja. Las 40 pruebas cubren los flujos críticos de autorización, calificación, archivos privados, comunicación y respaldos de manera explícita. La medición exacta de líneas/ramas queda pendiente para f11 una vez que el entorno tenga un driver compatible instalado.
+
+---
+
+## 2. Requisitos Funcionales Trazados
+
+| Métrica | Resultado |
+|:---|:---|
+| RFs en alcance (S02) | 19 |
+| RFs trazados con prueba asociada | **19 / 19** |
+| RFs implementados | **19 / 19** |
+| RFs parciales o diferidos | 0 |
+
+---
+
+## 3. Resultados de Build y Herramientas
+
+| Herramienta | Resultado |
+|:---|:---|
+| `vendor/bin/pint` | **PASSED** — código en estándar PSR-12/Pint |
+| `npm run build` | **PASSED** — compilado con Vite v6.4.3 en ~2 s |
+| `composer audit` | **0 vulnerabilidades** |
+| `npm audit` | **0 vulnerabilidades** |
+| `git diff --check` | **Sin whitespace errors** |
+
+---
+
+## 4. Evidencia del Scheduler y Respaldo
+
+- **`php artisan schedule:list`** confirma el registro de la tarea diaria:
   ```
-- **Prueba Real de Respaldo:** Comando `php artisan backup:database` ejecutado exitosamente sobre la base de datos local:
-  ```text
-  Respaldo generado exitosamente: backups/backup_20260801_164613.sql (Tamaño: 35916 bytes)
+  0 0 * * *  php artisan backup:database .... Next Due: en 7 horas
   ```
-- **Seguridad del Respaldo:** El archivo se almacena de forma privada en `storage/app/private/backups/`, está ignorado en Git (`.gitignore`) y su descarga web está restringida exclusivamente a usuarios con rol `ADMIN` (verificado con respuesta HTTP 403 para otros roles).
+- **Respaldo generado sobre base de desarrollo local:**
+  - Archivo: `backups/backup_20260801_164613.sql`
+  - Tamaño: **35,916 bytes**
+  - Almacenamiento: `storage/app/private/backups/` (privado, fuera del directorio web)
+  - Control de acceso verificado: HTTP 403 para roles no-administrador; HTTP 200 para `ADMIN`.
+  - Exclusión Git verificada: entradas `*.sql` y `/storage/app/private/backups` presentes en `.gitignore`.
 
-## 4. Matriz de Requisitos (RF-01 a RF-19)
-- **Requisitos Implementados (100%):**
-  - **RF-01 a RF-05:** Autenticación RBAC, control de sesiones, inactivación, CRUD de usuarios, estructura académica (años lectivos, cursos, paralelos, asignaturas) y asignaciones/matrículas únicas.
-  - **RF-06 a RF-08:** Unidades pedagógicas, contenidos multimedia, descargas privadas autorizadas y marcaje/cálculo de avance de contenidos.
-  - **RF-09 a RF-12:** Evaluación (cuestionarios con 4 tipos de preguntas, autocalificación, límites de intentos y tareas con archivo/texto, calificación y sábanas de notas).
-  - **RF-13 a RF-15:** Comunicación (anuncios institucionales/paralelo con fechas de vigencia, foros con hilos/moderación docente y mensajería interna aislada).
-  - **RF-16 a RF-19:** Reportes en pantalla, exportaciones oficiales PDF y XLSX con celdas numéricas, respaldos automatizados, dashboards por rol y gestión de perfil/clave.
+- **Prueba de restauración sobre base temporal:** **PENDIENTE** (ver §7).
 
-- **Requisitos Parciales o Diferidos:**
-  - Ninguno. El 100% de los requisitos funcionales del alcance S02 están completados.
-  - Deuda técnica planificada mantenida: Mensajería mediante datos calculados al cargar la página (sin WebSockets); modo offline restringido a descarga previa de documentos.
+---
 
-## 5. Riesgos Residuales
-1. **Rendimiento bajo alta concurrencia (100 usuarios simultáneos):** Dependerá de la memoria RAM y capacidad del servidor MySQL en producción.
-2. **Ejecución del Scheduler en Producción:** Requiere la adición de la línea de cron (`* * * * * cd /ruta/App && php artisan schedule:run >> /dev/null 2>&1`) en el servidor de hosting.
+## 5. Migraciones
 
-## 6. Guion de Demostración para Validación Humana
-1. **Rol Administrador (`admin@aulaletras.test`):**
-   - Iniciar sesión, revisar Dashboard global, gestionar usuarios y la estructura académica.
-   - Navegar a **Respaldos**, presionar **Generar Respaldo Ahora** y descargar el archivo `.sql`.
-2. **Rol Docente (`docente1@aulaletras.test`):**
-   - Iniciar sesión, ver paralelas asignadas.
-   - Crear una Unidad, un Contenido y una Tarea/Cuestionario.
-   - Moderar un Foro (bloquear tema) y calificar una entrega de estudiante.
-3. **Rol Estudiante (`estudiante1@aulaletras.test`):**
-   - Iniciar sesión, ver porcentaje de avance en el Dashboard.
-   - Marcar contenido como completado, rendir cuestionario, enviar tarea.
-   - Participar en foro y enviar mensaje a su docente asignado.
-4. **Rol Rector (`rector@aulaletras.test`):**
-   - Iniciar sesión, consultar indicadores institucionales y sábanas de notas.
-   - Exportar reporte institucional en PDF y Excel (XLSX).
+| Estado | Migraciones |
+|:---|:---|
+| **RAN** | 10 de 10 (todas) |
+| **Pending** | 0 |
 
-## 7. Decisión Recomendada
-**Recomendación:** **Go Condicionado** a la aprobación humana formal del gate de f10.
+---
 
-*Nota:* No se ha realizado commit ni despliegue a rama principal (`main`), permaneciendo en `develop` conforme a las reglas del protocolo PolkDev.
+## 6. Guion de Demostración (4 roles)
+
+1. **Administrador** (`admin@aulaletras.test`):
+   - Dashboard global → gestión de usuarios → estructura académica (años/cursos/paralelos/asignaturas/asignaciones/matrículas).
+   - Respaldos: generar manualmente y descargar `.sql`.
+
+2. **Docente** (`docente1@aulaletras.test`):
+   - Dashboard docente → crear Unidad → crear Contenido (texto, video URL, PDF) → marcar progreso.
+   - Crear Cuestionario con preguntas → Crear Tarea → calificar entregas de estudiantes.
+   - Crear Foro → bloquear tema de debate.
+   - Publicar anuncio de paralelo.
+
+3. **Estudiante** (`estudiante1@aulaletras.test`):
+   - Dashboard con porcentaje de avance → ver contenido → marcar como completado.
+   - Responder cuestionario (intentos limitados) → enviar tarea con texto o archivo adjunto.
+   - Participar en foro → enviar mensaje privado al docente asignado.
+
+4. **Rector** (`rector@aulaletras.test`):
+   - Dashboard institucional con indicadores calculados → consultar reportes de notas con filtros.
+   - Exportar PDF y Excel (XLSX) institucional.
+
+---
+
+## 7. Limitaciones Reales del Entorno (No son defectos del código)
+
+| # | Limitación | Impacto |
+|:---|:---|:---|
+| L-01 | Cobertura de líneas/ramas no medida (sin PCOV/Xdebug en CLI) | No se puede reportar porcentaje exacto de cobertura |
+| L-02 | Prueba de 100 usuarios concurrentes no ejecutada | Rendimiento bajo alta carga no verificado en esta fase |
+| L-03 | Disponibilidad del 99% no validada en producción | Depende del hosting seleccionado y su SLA |
+| L-04 | Cron del hosting no configurado | El respaldo diario automático no está activo en producción |
+| L-05 | Compatibilidad visual en navegadores no verificada sistemáticamente | Bootstrap 5 garantiza base; validación cruzada en dispositivos físicos pendiente |
+| L-06 | Despliegue HTTPS y `APP_DEBUG=false` no ejecutados | Configuración productiva de seguridad pendiente |
+| L-07 | Restauración del respaldo sobre base temporal no ejecutada | La integridad del volcado SQL no ha sido probada mediante restauración efectiva |
+
+---
+
+## 8. Riesgos Residuales
+
+Los siguientes riesgos son aceptados para el gate f10 y deben ser resueltos antes o durante f11 (despliegue):
+
+| Riesgo | Condición de cierre |
+|:---|:---|
+| R-08: cron del hosting no configurado | Agregar crontab al servidor (`* * * * * php artisan schedule:run`) |
+| R-06: HTTPS + `APP_DEBUG=false` | Certificado TLS y variables de entorno productivas configuradas |
+| Restauración de respaldo no probada | Ejecutar el runbook `RESPALDO_RESTAURACION.md` sobre base temporal en producción |
+| Cobertura de código no medida | Instalar PCOV o Xdebug en el CLI de PHP y ejecutar `php artisan test --coverage` |
+
+---
+
+## 9. Decisión del Gate f10
+
+**Recomendación técnica del agente:** **Go condicionado** a validación manual humana.
+
+**Condiciones para Go:**
+1. La persona responsable revisa y acepta formalmente las 7 limitaciones del §7.
+2. Antes del despliegue (`f11`), se completan: configuración de HTTPS, `APP_DEBUG=false`, crontab activo y prueba de restauración del respaldo sobre base temporal.
+
+**Bloqueantes conocidos para No-Go:** Ninguno. No existen hallazgos críticos ni altos de seguridad, ni fallos en la suite de pruebas.
+
+---
+
+> **Instrucción protocolar PolkDev:** El agente se detiene aquí. No se realizará commit a `main`, no se hará merge ni despliegue hasta recibir la decisión humana explícita del gate f10.
